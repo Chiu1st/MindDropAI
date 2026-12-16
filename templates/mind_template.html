@@ -242,6 +242,26 @@
     z-index: 90; pointer-events: none; display: none;
     filter: drop-shadow(0 4px 8px rgba(15, 23, 42, 0.36));
   }
+
+  /* Full-screen Widescreen 16:9 Desktop Mindmap + Kanban Studio Layout */
+  @media (min-width: 1280px) {
+    html, body:not(.video-mode) { height: 100vh; overflow: hidden; background: #f8fafc; }
+    body:not(.video-mode) #app-wrap { max-width: none; width: 100%; height: 100vh; margin: 0; padding: 0; }
+    body:not(.video-mode) #app-card {
+      border-radius: 0; border: none; box-shadow: none; height: 100vh;
+      display: grid;
+      grid-template-columns: 60% 40%;
+      grid-template-rows: auto 1fr auto;
+      grid-template-areas: "hdr hdr" "stage kb" "ftr ftr";
+    }
+    body:not(.video-mode) .app-hdr { grid-area: hdr; padding: 13px 26px; }
+    body:not(.video-mode) #mind-stage { grid-area: stage; height: 100%; border-right: 2px solid #e2e8f0; }
+    body:not(.video-mode) .kb-section { grid-area: kb; border-top: none; padding: 16px 20px; }
+    body:not(.video-mode) .kb-grid { grid-template-columns: repeat(3, 1fr); gap: 10px; }
+    body:not(.video-mode) .t-card { padding: 10px 11px; }
+    body:not(.video-mode) .tc-t { white-space: normal; line-height: 1.32; font-size: 13.5px; }
+    body:not(.video-mode) .app-ftr { grid-area: ftr; padding: 11px 26px; }
+  }
 </style>
 </head>
 <body>
@@ -379,21 +399,26 @@ const RAW_DATA = __MIND_DATA_JSON__;
   const canvas = document.getElementById('mind-canvas');
   const ctx = canvas.getContext('2d');
   const stage = document.getElementById('mind-stage');
-  const CW = VIDEO_MODE ? 1016 : Math.max(820, stage.clientWidth || 1016);
-  const CH = VIDEO_MODE ? 618 : (stage.clientHeight || 618);
-  canvas.width = CW;
-  canvas.height = CH;
+  const CW = VIDEO_MODE ? 1016 : Math.max(880, stage.clientWidth || 1016);
+  const CH = VIDEO_MODE ? 618 : Math.max(618, stage.clientHeight || 618);
+  const DPR = VIDEO_MODE ? 1 : Math.min(window.devicePixelRatio || 1, 2);
+  canvas.width = Math.round(CW * DPR);
+  canvas.height = Math.round(CH * DPR);
+  ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
 
-  // Build exact symmetric pixel-perfect Lego node layout inside 1016x618
+  // Responsive symmetric Lego node layout scaling cleanly to desktop 16:9 or mobile 9:16
   const midX = CW * 0.5, midY = CH * 0.5;
-  const hub = { x: midX, y: midY, w: 196, h: 88, tIn: 1.65 };
+  const hub = { x: midX, y: midY, w: 204, h: 92, tIn: 1.65 };
+  const brDx = Math.round(CW * 0.205);
+  const lfOff = Math.round(CW * 0.118);
+  const topY = [Math.round(CH * 0.115), Math.round(CH * 0.265), Math.round(CH * 0.415)];
+  const botY = [Math.round(CH * 0.585), Math.round(CH * 0.735), Math.round(CH * 0.885)];
 
-  // Branch order: [0: top-left, 1: top-right, 2: bottom-left, 3: bottom-right]
   const branchSpecs = [
-    { side: -1, x: midX - 192, y: 158, leafYs: [64, 158, 252] },
-    { side:  1, x: midX + 192, y: 158, leafYs: [64, 158, 252] },
-    { side: -1, x: midX - 192, y: 460, leafYs: [366, 460, 554] },
-    { side:  1, x: midX + 192, y: 460, leafYs: [366, 460, 554] },
+    { side: -1, x: midX - brDx, y: topY[1], leafYs: topY },
+    { side:  1, x: midX + brDx, y: topY[1], leafYs: topY },
+    { side: -1, x: midX - brDx, y: botY[1], leafYs: botY },
+    { side:  1, x: midX + brDx, y: botY[1], leafYs: botY },
   ];
 
   const branchNodes = [];
@@ -406,17 +431,17 @@ const RAW_DATA = __MIND_DATA_JSON__;
     const tBranch = 2.15 + bi * 0.42;
     const bn = {
       data: b, pal, side: sp.side,
-      x: sp.x, y: sp.y, w: 124, h: 60,
+      x: sp.x, y: sp.y, w: 132, h: 62,
       tLine: tBranch - 0.25, tIn: tBranch,
     };
     branchNodes.push(bn);
     (b.children || []).slice(0, 3).forEach((ch, ci) => {
-      const lx = sp.side < 0 ? 120 : (CW - 120);
+      const lx = sp.side < 0 ? lfOff : (CW - lfOff);
       const ly = sp.leafYs[ci];
       const tLeaf = 3.95 + (bi * 0.95 + ci * 0.34);
       leafNodes.push({
         data: ch, branch: b, pal, side: sp.side,
-        x: lx, y: ly, w: 204, h: 68,
+        x: lx, y: ly, w: Math.min(230, Math.round(CW * 0.205)), h: 72,
         px: bn.x + sp.side * (bn.w * 0.5), py: bn.y,
         tLine: tLeaf - 0.22, tIn: tLeaf,
         seq: leafSeq++,
