@@ -1,0 +1,15 @@
+video_prod/
+output/
+__pycache__/
+*.pyc
+*.mp4
+*.wav
+*.mp3
+*.jpg
+*.png
+parsed_doc.json
+mind_result.json
+*.html
+!templates/mind_template.html
+*.csv
+脑图大纲.md
